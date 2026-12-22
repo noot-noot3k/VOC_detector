@@ -56,6 +56,8 @@ target_include_directories(VOC_detector PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
 
+add_subdirectory(external_hardware) 
+
 # Add any user requested libraries
 target_link_libraries(VOC_detector 
         hardware_spi
