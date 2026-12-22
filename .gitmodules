@@ -1,0 +1,6 @@
+[submodule "Adafruit_SGP40"]
+	path = Adafruit_SGP40
+	url = https://github.com/adafruit/Adafruit_SGP40.git
+[submodule "Adafruit_BME680"]
+	path = Adafruit_BME680
+	url = https://github.com/adafruit/Adafruit_BME680.git
