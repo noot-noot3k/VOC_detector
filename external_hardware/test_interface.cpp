@@ -5,11 +5,13 @@
 // Pins can be changed, see the GPIO function select table in the datasheet for information on GPIO assignments
 #define UART_TX_PIN 4
 #define UART_RX_PIN 5
+
+#define UART_ID uart1
  
 //VARIABLES
  
 static bool data_recieved = false;
-static char temp_rxdata[8];
+static uint8_t temp_rxdata[8];
  
 //FUNCTIONS
 test_interface::test_interface(uart_inst_t * uart_id,uint baud)
@@ -19,8 +21,6 @@ test_interface::test_interface(uart_inst_t * uart_id,uint baud)
     this->m_uart_data_struct.uart_id = uart_id;
     this->m_uart_data_struct.baud = baud;
 }
-
-
 
 bool test_interface::test_interface_task(void)
 {
@@ -67,17 +67,24 @@ void test_interface::init_uart(uart_inst_t * uart_id,uint baud)
     
     // Use some the various UART functions to send out data
     // In a default system, printf will also output via the default UART
-   // uart_set_fifo_enabled(uart_id, true);
 
+    uart_set_hw_flow(uart_id, false, true);
+    // set format similar to the serial terminal
     uart_set_format(uart_id, 8, 1, UART_PARITY_NONE);
+
+    uart_set_translate_crlf(uart_id, true);
     // need to set up the interruptsto run this correctly because I can't see the damn inputs at the moment. 
     // also I need to add a linter to this thing. maybe I can find something on github to use. 
 
-    
-
+    // uart_set_fifo_enabled(uart_id, true); // this is default
+    //add the shared handler for RX
     irq_add_shared_handler(UART1_IRQ, this->_uart_rx_interrupt, PICO_SHARED_IRQ_HANDLER_DEFAULT_ORDER_PRIORITY);
+    // should enable the interrupt?
+   
 
     uart_set_irqs_enabled(uart_id, true, false);
+
+    irq_set_enabled(UART1_IRQ, true);
 
 }
 
@@ -88,49 +95,33 @@ bool test_interface::read_uart_data()
 
 
 
-        // stdio_put_string(this->m_uart_data_struct.rxdata, data_index,false,false);
-        // data_index = 0;
 
     
 
     return true;
 }
 
-void  test_interface::_uart_rx_interrupt()
+void test_interface::_uart_rx_interrupt()
 {
     data_recieved = true;
+    uint8_t timer = 0;
+    //need some sort of timeout or to flush buffer?
+    // if(uart_is_readable(UART_ID))
+    // {
+       //uart_read_blocking(UART_ID, temp_rxdata, 8); // this just hangs the system up
 
+       //okay took the blocking component out and just reading it from the stupid thing
 
-    stdio_get_until(temp_rxdata,8,1000);
+        for (size_t i = 0; i < 8; ++i) {
+            temp_rxdata[i] = (uint8_t) uart_get_hw(UART_ID)->dr;
+        }
+
+       //may have to try and memcpy out of the fricking fifo
+    // }
     
-    irq_clear(UART1_IRQ);
 }
 
 bool test_interface::_uart_tx_interrupt()
 {
     return true;
 }
-
-/**
- * // IRQ fires when RX FIFO is non-empty
-static void pio_irq_func(void) {
-    while (!pio_sm_is_rx_fifo_empty(pio, sm)) {
-        char c = uart_rx_program_getc(pio, sm);
-        queue_try_add(&fifo, &c);   // store for later processing
-    }
-}h
-
-// Setup
-bool ok = pio_claim_free_sm_and_add_program_for_gpio_range(
-    &uart_rx_program, &pio, &sm, &offset, PIO_RX_PIN, 1, true);
-uart_rx_program_init(pio, sm, offset, PIO_RX_PIN, BAUD);
-
-int irq_num = pio_get_irq_num(pio, 0);
-irq_add_shared_handler(irq_num, pio_irq_func,
-    PICO_SHARED_IRQ_HANDLER_DEFAULT_ORDER_PRIORITY);
-irq_set_enabled(irq_num, true);
-
-uint irq_idx = irq_num - pio_get_irq_num(pio, 0);
-pio_set_irqn_source_enabled(pio, irq_idx,
-    pio_get_rx_fifo_not_empty_interrupt_source(sm), true);   
- */
