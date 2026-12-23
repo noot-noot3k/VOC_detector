@@ -4,3 +4,6 @@
 [submodule "Adafruit_BME680"]
 	path = Adafruit_BME680
 	url = https://github.com/adafruit/Adafruit_BME680.git
+[submodule "robot_framework_template"]
+	path = robot_framework_template
+	url = https://github.com/noot-noot3k/robot_framework_template.git
