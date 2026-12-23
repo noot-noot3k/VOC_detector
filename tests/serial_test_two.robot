@@ -2,9 +2,9 @@
 Library    SerialLibrary
 
 *** Test Cases ***
-Example Test
+Serial Connection Test
     Connect        /dev/ttyACM0    115200
     Set Timeout    2
-    Write          pipi
+    Write          N
     ${data}=       Read
-    Should Be Equal    ${data}    pipi
+    Should Be Equal    ${data}    N

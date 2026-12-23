@@ -34,6 +34,7 @@ public:
     test_interface(uart_inst_t * uart_id,uint baud); // declaration only
     bool response_to_test_ping();
     bool test_interface_task(void);
+    UART_DATA_t m_uart_data_struct;
 
     TEST_COMMAND_t test_command_state;
 
@@ -43,9 +44,10 @@ private:
 
     void init_uart(uart_inst_t * uart_id,uint baud);
     bool read_uart_data();
-    UART_DATA_t m_uart_data_struct;
-    static void _uart_rx_interrupt();
+    
     bool _uart_tx_interrupt();
+
+    void* uart_rx_callback_ptr;
 
 
 

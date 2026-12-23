@@ -7,11 +7,28 @@
 #define UART_RX_PIN 5
 
 #define UART_ID uart1
+#define UART_BUF_SIZE 4
+
+
+/**
+ * FRAME SETUP
+ * 4 bytes per frame
+ * 
+ * RECEIVE
+ * byte 0: command
+ * byte 1-3: data
+ * 
+ * SEND
+ * byte 0: command
+ * byte 1-3: data
+ * 
+ */
  
 //VARIABLES
  
 static bool data_recieved = false;
-static uint8_t temp_rxdata[8];
+
+void uart_rx_callback(void* data);
  
 //FUNCTIONS
 test_interface::test_interface(uart_inst_t * uart_id,uint baud)
@@ -20,6 +37,7 @@ test_interface::test_interface(uart_inst_t * uart_id,uint baud)
     this->init_uart(uart_id,baud);
     this->m_uart_data_struct.uart_id = uart_id;
     this->m_uart_data_struct.baud = baud;
+    uart_rx_callback_ptr = this;
 }
 
 bool test_interface::test_interface_task(void)
@@ -68,23 +86,14 @@ void test_interface::init_uart(uart_inst_t * uart_id,uint baud)
     // Use some the various UART functions to send out data
     // In a default system, printf will also output via the default UART
 
-    uart_set_hw_flow(uart_id, false, true);
+    // uart_set_hw_flow(uart_id, false, true);
     // set format similar to the serial terminal
     uart_set_format(uart_id, 8, 1, UART_PARITY_NONE);
 
-    uart_set_translate_crlf(uart_id, true);
-    // need to set up the interruptsto run this correctly because I can't see the damn inputs at the moment. 
-    // also I need to add a linter to this thing. maybe I can find something on github to use. 
 
-    // uart_set_fifo_enabled(uart_id, true); // this is default
-    //add the shared handler for RX
-    irq_add_shared_handler(UART1_IRQ, this->_uart_rx_interrupt, PICO_SHARED_IRQ_HANDLER_DEFAULT_ORDER_PRIORITY);
-    // should enable the interrupt?
-   
-
-    uart_set_irqs_enabled(uart_id, true, false);
-
-    irq_set_enabled(UART1_IRQ, true);
+    // okay no more interrupts. now we run the callback system with stdio
+    void (*fn)(void*) = &uart_rx_callback;
+    stdio_set_chars_available_callback(fn,this->uart_rx_callback_ptr);
 
 }
 
@@ -92,32 +101,35 @@ void test_interface::init_uart(uart_inst_t * uart_id,uint baud)
 bool test_interface::read_uart_data()
 {
 
+    if(data_recieved)
+    {
 
-
-
-
-    
+        for(int i=0;i<4;i++)
+        {
+            printf("%c",this->m_uart_data_struct.rxdata[i]);
+        }
+        
+        
+        data_recieved = false;
+    }
 
     return true;
 }
 
-void test_interface::_uart_rx_interrupt()
+void uart_rx_callback( void* object)
 {
+    // so i'll have to agree on what the size of a call is for this to work correctly
+    // I think I'll settle on 8 bytes. 
+    test_interface* obj = (test_interface*)object; // let's see lol
     data_recieved = true;
-    uint8_t timer = 0;
-    //need some sort of timeout or to flush buffer?
-    // if(uart_is_readable(UART_ID))
-    // {
-       //uart_read_blocking(UART_ID, temp_rxdata, 8); // this just hangs the system up
 
-       //okay took the blocking component out and just reading it from the stupid thing
 
-        for (size_t i = 0; i < 8; ++i) {
-            temp_rxdata[i] = (uint8_t) uart_get_hw(UART_ID)->dr;
-        }
+    for(uint8_t iterate_rx_data = 0; iterate_rx_data < UART_BUF_SIZE; iterate_rx_data++)
+    {
+        obj->m_uart_data_struct.rxdata[iterate_rx_data] = stdio_getchar_timeout_us(10);
+    }
 
-       //may have to try and memcpy out of the fricking fifo
-    // }
+    stdio_flush();
     
 }
 
