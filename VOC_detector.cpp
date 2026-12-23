@@ -7,6 +7,7 @@
 #include "hardware/clocks.h"
 #include "hardware/uart.h"
 #include "external_hardware/i2c_hw.h"
+#include "external_hardware/test_interface.h"
 
 // SPI Defines
 // We are going to use SPI 0, and allocate it to the following GPIO pins
@@ -42,13 +43,11 @@ int64_t alarm_callback(alarm_id_t id, void *user_data) {
 #define UART_ID uart1
 #define BAUD_RATE 115200
 
-// Use pins 4 and 5 for UART1
-// Pins can be changed, see the GPIO function select table in the datasheet for information on GPIO assignments
-#define UART_TX_PIN 4
-#define UART_RX_PIN 5
 
 
+//OBJECT PROTOTYPE
 i2c_hw* test_obj = NULL;
+test_interface* test_if = NULL;
 
 
 int main()
@@ -56,6 +55,7 @@ int main()
     stdio_init_all();
 
     test_obj = new i2c_hw;
+    test_if = new test_interface(UART_ID, BAUD_RATE);
 
 
     // PIO Blinking example
@@ -82,7 +82,7 @@ int main()
     
     // Enable the watchdog, requiring the watchdog to be updated every 100ms or the chip will reboot
     // second arg is pause on debug which means the watchdog will pause when stepping through code
-    watchdog_enable(100, 1);
+    watchdog_enable(1000, 1);
     
     // You need to call this function at least more often than the 100ms in the enable call to prevent a reboot
     watchdog_update();
@@ -91,30 +91,20 @@ int main()
     printf("USB Clock Frequency is %d Hz\n", clock_get_hz(clk_usb));
     // For more examples of clocks use see https://github.com/raspberrypi/pico-examples/tree/master/clocks
 
-    // Set up our UART
-    uart_init(UART_ID, BAUD_RATE);
-    // Set the TX and RX pins by using the function select on the GPIO
-    // Set datasheet for more information on function select
-    gpio_set_function(UART_TX_PIN, GPIO_FUNC_UART);
-    gpio_set_function(UART_RX_PIN, GPIO_FUNC_UART);
-    
-    // Use some the various UART functions to send out data
-    // In a default system, printf will also output via the default UART
-    
-    // Send out a string, with CR/LF conversions
-    uart_puts(UART_ID, " Hello, UART!\n");
+
     
     // For more examples of UART use see https://github.com/raspberrypi/pico-examples/tree/master/uart
 
     while (true) {
-        printf("Hello, world!\n");
         
         sleep_ms(10);
 
-        if(test_obj->write_SGP40() == 0)
-        {
-            printf("pinged device\n");
-        }
+        test_if->test_interface_task();
+
+        // if(test_obj->write_SGP40() == 0)
+        // {
+        //     printf("pinged device\n");
+        // }
 
         watchdog_update();
     }
